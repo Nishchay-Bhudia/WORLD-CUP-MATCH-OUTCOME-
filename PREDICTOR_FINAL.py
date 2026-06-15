@@ -303,3 +303,79 @@ class CrossAttention(nn.Module):
         return self.norm(x + self.out(out))
 
 
+class WorldCupNet(nn.Module):
+    EMBED_DIM = 64
+    HIDDEN    = 256
+
+    def __init__(self, num_teams: int, num_feats: int):
+        super().__init__()
+        n_conf = len(CONFEDERATIONS)
+
+        self.team_atk = nn.Embedding(num_teams, self.EMBED_DIM)
+        self.team_def = nn.Embedding(num_teams, self.EMBED_DIM)
+        self.conf_emb = nn.Embedding(n_conf,   16)
+
+        in_dim = self.EMBED_DIM * 4 + 16 * 2 + num_feats + 1
+        self.input_proj = nn.Sequential(
+            nn.Linear(in_dim, self.HIDDEN),
+            nn.LayerNorm(self.HIDDEN),
+            nn.GELU(),
+        )
+
+        stream_dim = self.HIDDEN // 2
+        self.home_proj = nn.Linear(self.HIDDEN, stream_dim)
+        self.away_proj = nn.Linear(self.HIDDEN, stream_dim)
+
+        self.home_cross = CrossAttention(stream_dim, heads=4)
+        self.away_cross = CrossAttention(stream_dim, heads=4)
+
+        self.shared = nn.Sequential(
+            ResidualBlock(self.HIDDEN, 0.25),
+            ResidualBlock(self.HIDDEN, 0.20),
+            ResidualBlock(self.HIDDEN, 0.15),
+        )
+
+        self.home_head = nn.Sequential(
+            nn.Linear(self.HIDDEN, 64), nn.GELU(),
+            nn.Linear(64, 1)
+        )
+        self.away_head = nn.Sequential(
+            nn.Linear(self.HIDDEN, 64), nn.GELU(),
+            nn.Linear(64, 1)
+        )
+
+        self._init_weights()
+
+    def _init_weights(self):
+        nn.init.normal_(self.team_atk.weight, 0, 0.01)
+        nn.init.normal_(self.team_def.weight, 0, 0.01)
+        nn.init.normal_(self.conf_emb.weight, 0, 0.01)
+
+    def forward(self, home_idx, away_idx, home_conf, away_conf, features, neutral):
+        h_atk = self.team_atk(home_idx)
+        h_def = self.team_def(home_idx)
+        a_atk = self.team_atk(away_idx)
+        a_def = self.team_def(away_idx)
+        h_c   = self.conf_emb(home_conf)
+        a_c   = self.conf_emb(away_conf)
+
+        if neutral.dim() == 1:
+            neutral = neutral.unsqueeze(-1)
+
+        x = torch.cat([h_atk, h_def, a_atk, a_def, h_c, a_c, features, neutral], dim=-1)
+        x = self.input_proj(x)
+
+        h_stream = self.home_proj(x)
+        a_stream = self.away_proj(x)
+
+        h_stream = self.home_cross(h_stream, a_stream)
+        a_stream = self.away_cross(a_stream, h_stream)
+
+        fused = torch.cat([h_stream, a_stream], dim=-1)
+        fused = self.shared(fused)
+
+        home_lam = F.softplus(self.home_head(fused)).squeeze(-1) + 1e-4
+        away_lam = F.softplus(self.away_head(fused)).squeeze(-1) + 1e-4
+        return home_lam, away_lam
+
+
