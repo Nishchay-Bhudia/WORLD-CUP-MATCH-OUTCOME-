@@ -264,3 +264,17 @@ class WorldCupDataset(Dataset):
 
 
 # model bits
+class ResidualBlock(nn.Module):
+    def __init__(self, dim, dropout=0.2):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(dim, dim * 2), nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(dim * 2, dim),
+        )
+        self.norm = nn.LayerNorm(dim)
+
+    def forward(self, x):
+        return self.norm(x + self.net(x))
+
+
