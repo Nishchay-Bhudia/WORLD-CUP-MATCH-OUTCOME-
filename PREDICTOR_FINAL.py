@@ -379,3 +379,11 @@ class WorldCupNet(nn.Module):
         return home_lam, away_lam
 
 
+def weighted_nll_poisson(lam, goals, weight):
+    """Negative log likelihood of Poisson(lam) weighted by sample importance."""
+    nll = lam - goals * torch.log(lam + 1e-8) + torch.lgamma(goals + 1)
+    return (nll * weight).sum() / weight.sum()
+
+
+# Train loop
+
