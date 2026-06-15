@@ -25,3 +25,22 @@ It is designed for research and analysis rather than live betting or external da
 
 ---
 
+## Dataset
+
+The model was trained on over 3000 historical international football matches.
+
+Each match record includes:
+
+* Match date
+* Home and away teams
+* Goals scored
+* Expected goals 
+* Shots on target
+* Possession statistics
+* Tournament information
+* Venue information
+
+The dataset is processed chronologically to prevent future information leaking into historical predictions.
+
+---
+
