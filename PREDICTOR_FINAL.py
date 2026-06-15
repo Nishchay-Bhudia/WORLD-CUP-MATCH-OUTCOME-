@@ -108,3 +108,8 @@ CONFEDERATION_MAP = {
 CONFEDERATIONS = ['AFC', 'CAF', 'CONCACAF', 'CONMEBOL', 'OFC', 'UEFA', 'OTHER']
 CONF_TO_IDX = {c: i for i, c in enumerate(CONFEDERATIONS)}
 
+def get_confederation(team: str) -> str:
+    return CONFEDERATION_MAP.get(team, 'OTHER')
+
+
+# data prep stuff
