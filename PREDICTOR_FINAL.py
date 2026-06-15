@@ -49,3 +49,6 @@ TOURNAMENT_TIERS = {
     'CONMEBOL–UEFA Cup of Champions': 2,
 }
 
+def get_tier(tournament: str) -> int:
+    return TOURNAMENT_TIERS.get(tournament, 1)
+
