@@ -113,3 +113,154 @@ def get_confederation(team: str) -> str:
 
 
 # data prep stuff
+class WorldCupDataset(Dataset):
+    FORM_WINDOW = 10
+
+    def __init__(self, df: pd.DataFrame, scaler: dict = None, fit_scaler: bool = True):
+        self.df = df.reset_index(drop=True)
+        self.all_teams = sorted(set(df['Home_Team']) | set(df['Away_Team']))
+        self.team_to_idx = {t: i for i, t in enumerate(self.all_teams)}
+
+        elo = defaultdict(lambda: 1500.0)
+        form = defaultdict(list)
+        h2h  = defaultdict(list)
+
+        rows = []
+        for _, row in self.df.iterrows():
+            h, a = row['Home_Team'], row['Away_Team']
+            hg, ag = float(row['Home_Goals']), float(row['Away_Goals'])
+            tourn = str(row['Tournament'])
+            tier  = get_tier(tourn)
+            k     = get_k_factor(tourn)
+
+            h_elo, a_elo = elo[h], elo[a]
+
+            h2h_key = tuple(sorted([h, a]))
+            h2h_hist = h2h[h2h_key][-8:]
+
+            h_form = form[h][-self.FORM_WINDOW:]
+            a_form = form[a][-self.FORM_WINDOW:]
+
+            def decay_mean(records, col):
+                if not records:
+                    return None
+                weights = np.exp(np.linspace(-1, 0, len(records)))
+                vals = [r[col] for r in records]
+                return float(np.average(vals, weights=weights))
+
+            def form_features(f):
+                if not f:
+                    return (1.3, 1.3, 1.3, 1.3, 4.0, 4.0, 50.0)
+                return tuple(
+                    decay_mean(f, i) if decay_mean(f, i) is not None else d
+                    for i, d in enumerate([1.3, 1.3, 1.3, 1.3, 4.0, 4.0, 50.0])
+                )
+
+            h_ff = form_features(h_form)
+            a_ff = form_features(a_form)
+
+            if h2h_hist:
+                first = h2h_key[0]
+                if h == first:
+                    h2h_gf  = np.mean([r[0] for r in h2h_hist])
+                    h2h_ga  = np.mean([r[1] for r in h2h_hist])
+                    h2h_xgf = np.mean([r[2] for r in h2h_hist])
+                    h2h_xga = np.mean([r[3] for r in h2h_hist])
+                else:
+                    h2h_gf  = np.mean([r[1] for r in h2h_hist])
+                    h2h_ga  = np.mean([r[0] for r in h2h_hist])
+                    h2h_xgf = np.mean([r[3] for r in h2h_hist])
+                    h2h_xga = np.mean([r[2] for r in h2h_hist])
+                h2h_n = len(h2h_hist)
+            else:
+                h2h_gf = h2h_ga = h2h_xgf = h2h_xga = 1.3
+                h2h_n = 0
+
+            exp_h = 1.0 / (1 + 10 ** ((a_elo - h_elo) / 400.0))
+            s_h   = 1.0 if hg > ag else (0.0 if hg < ag else 0.5)
+            gd    = abs(hg - ag)
+            gdm   = 1.0 if gd <= 1 else (1.5 if gd == 2 else (1.75 + (gd - 3) / 8.0))
+            elo[h] += k * gdm * (s_h - exp_h)
+            elo[a] += k * gdm * ((1 - s_h) - (1 - exp_h))
+
+            form[h].append((hg, ag, float(row['xG_Home']), float(row['xG_Away']),
+                            float(row['Shots_On_Target_Home']), float(row['Shots_On_Target_Away']),
+                            float(row['Possession_Home'])))
+            form[a].append((ag, hg, float(row['xG_Away']), float(row['xG_Home']),
+                            float(row['Shots_On_Target_Away']), float(row['Shots_On_Target_Home']),
+                            float(row['Possession_Away'])))
+            h2h[h2h_key].append((
+                hg if h == h2h_key[0] else ag,
+                ag if h == h2h_key[0] else hg,
+                float(row['xG_Home']) if h == h2h_key[0] else float(row['xG_Away']),
+                float(row['xG_Away']) if h == h2h_key[0] else float(row['xG_Home']),
+            ))
+
+            rows.append({
+                'home_idx': self.team_to_idx[h],
+                'away_idx': self.team_to_idx[a],
+                'home_conf': CONF_TO_IDX[get_confederation(h)],
+                'away_conf': CONF_TO_IDX[get_confederation(a)],
+                'tier': tier,
+                'neutral': float(row['Neutral_Venue']),
+                'h_elo': h_elo, 'a_elo': a_elo,
+                'h_gf': h_ff[0], 'h_ga': h_ff[1],
+                'h_xgf': h_ff[2], 'h_xga': h_ff[3],
+                'h_sotf': h_ff[4], 'h_sota': h_ff[5], 'h_poss': h_ff[6],
+                'a_gf': a_ff[0], 'a_ga': a_ff[1],
+                'a_xgf': a_ff[2], 'a_xga': a_ff[3],
+                'a_sotf': a_ff[4], 'a_sota': a_ff[5], 'a_poss': a_ff[6],
+                'h2h_gf': h2h_gf, 'h2h_ga': h2h_ga,
+                'h2h_xgf': h2h_xgf, 'h2h_xga': h2h_xga,
+                'h2h_n': float(min(h2h_n, 8)),
+                'home_goals': float(row['Home_Goals']),
+                'away_goals': float(row['Away_Goals']),
+                'weight': tier * 1.0,
+            })
+
+        self.records = rows
+        self.elo_dict  = dict(elo)
+        self.form_dict = dict(form)
+        self.h2h_dict  = dict(h2h)
+
+        CONT_KEYS = ['h_elo','a_elo','h_gf','h_ga','h_xgf','h_xga','h_sotf','h_sota','h_poss',
+                     'a_gf','a_ga','a_xgf','a_xga','a_sotf','a_sota','a_poss',
+                     'h2h_gf','h2h_ga','h2h_xgf','h2h_xga','h2h_n','tier']
+        if fit_scaler:
+            self.scaler = {}
+            for k in CONT_KEYS:
+                vals = [r[k] for r in self.records]
+                self.scaler[f'{k}_mean'] = float(np.mean(vals))
+                self.scaler[f'{k}_std']  = float(np.std(vals) + 1e-8)
+        else:
+            self.scaler = scaler
+        self.CONT_KEYS = CONT_KEYS
+
+    def scale(self, key, val):
+        return (val - self.scaler[f'{key}_mean']) / self.scaler[f'{key}_std']
+
+    def get_feature_vector(self, rec):
+        cont = torch.tensor(
+            [self.scale(k, rec[k]) for k in self.CONT_KEYS],
+            dtype=torch.float32
+        )
+        return cont
+
+    def __len__(self): return len(self.records)
+
+    def __getitem__(self, idx):
+        r = self.records[idx]
+        return {
+            'home_idx':  torch.tensor(r['home_idx'],  dtype=torch.long),
+            'away_idx':  torch.tensor(r['away_idx'],  dtype=torch.long),
+            'home_conf': torch.tensor(r['home_conf'], dtype=torch.long),
+            'away_conf': torch.tensor(r['away_conf'], dtype=torch.long),
+            'features':  self.get_feature_vector(r),
+            'neutral':   torch.tensor(r['neutral'],   dtype=torch.float32),
+            'home_goals':torch.tensor(min(r['home_goals'], 10.0), dtype=torch.float32),
+            'away_goals':torch.tensor(min(r['away_goals'], 10.0), dtype=torch.float32),
+            'weight':    torch.tensor(r['weight'],    dtype=torch.float32),
+        }
+
+
+# model bits
