@@ -528,3 +528,78 @@ def _lambda_for_matchup(model, dataset, team_h, team_a, neutral_val):
 
 #match sim
 
+def predict_match(model, dataset, team1, team2, n_sim=50_000, max_goals=10):
+    model.eval()
+
+    HOST_TEAMS = {'united states', 'usa', 'us', 'mexico', 'canada'}
+    t1_is_host = team1.lower() in HOST_TEAMS
+    t2_is_host = team2.lower() in HOST_TEAMS
+
+    if not t1_is_host and not t2_is_host:
+        lam1_a, lam2_a = _lambda_for_matchup(model, dataset, team1, team2, neutral_val=1.0)
+        lam2_b, lam1_b = _lambda_for_matchup(model, dataset, team2, team1, neutral_val=1.0)
+        lam1 = (lam1_a + lam1_b) / 2
+        lam2 = (lam2_a + lam2_b) / 2
+        venue_note = "Neutral venue"
+    elif t1_is_host and not t2_is_host:
+        lam1, lam2 = _lambda_for_matchup(model, dataset, team1, team2, neutral_val=0.0)
+        venue_note = f"Home advantage  {team1}"
+    elif t2_is_host and not t1_is_host:
+        lam2, lam1 = _lambda_for_matchup(model, dataset, team2, team1, neutral_val=0.0)
+        venue_note = f"Home advantage  {team2}"
+    else:
+        lam1_a, lam2_a = _lambda_for_matchup(model, dataset, team1, team2, neutral_val=1.0)
+        lam2_b, lam1_b = _lambda_for_matchup(model, dataset, team2, team1, neutral_val=1.0)
+        lam1 = (lam1_a + lam1_b) / 2
+        lam2 = (lam2_a + lam2_b) / 2
+        venue_note = "Both are hosts ... treated as neutral"
+
+    g1 = np.random.poisson(lam1, n_sim)
+    g2 = np.random.poisson(lam2, n_sim)
+
+    p_win1  = float(np.mean(g1 > g2))
+    p_draw  = float(np.mean(g1 == g2))
+    p_win2  = float(np.mean(g1 < g2))
+
+    p1 = [math.exp(-lam1) * lam1**i / math.factorial(i) for i in range(max_goals + 1)]
+    p2 = [math.exp(-lam2) * lam2**i / math.factorial(i) for i in range(max_goals + 1)]
+    mat = np.outer(p1, p2)
+    rho = -0.10
+    mat[0,0] *= max(0, 1 - lam1 * lam2 * rho)
+    mat[1,0] *= max(0, 1 + lam1 * rho)
+    mat[0,1] *= max(0, 1 + lam2 * rho)
+    mat[1,1] *= max(0, 1 - rho)
+    mat /= mat.sum()
+    modal_r, modal_c = np.unravel_index(np.argmax(mat), mat.shape)
+
+    elo1 = dataset.elo_dict.get(team1, 1500)
+    elo2 = dataset.elo_dict.get(team2, 1500)
+
+    h2h_key  = tuple(sorted([team1, team2]))
+    h2h_hist = dataset.h2h_dict.get(h2h_key, [])
+
+    print("\n" + "═"*62)
+    print(f"  {team1.upper()}  vs  {team2.upper()}")
+    print("═"*62)
+    print(f"  Venue          : {venue_note}")
+    print(f"  Elo Ratings    : {team1} {elo1:.0f}  |  {team2} {elo2:.0f}")
+    print(f"  xG (form)      : {_get_team_record(dataset,team1)['h_xgf']:.2f} vs "
+          f"{_get_team_record(dataset,team2)['h_xgf']:.2f}")
+    print(f"  Expected Goals : {lam1:.2f} – {lam2:.2f}")
+    print(f"  Most Likely    : {modal_r} – {modal_c}  "
+          f"(p={mat[modal_r, modal_c]*100:.1f}%)")
+    print(f"  H2H games used : {len(h2h_hist)}")
+    print("─"*62)
+    print(f"  {team1:<22} Win : {p_win1*100:6.2f}%")
+    print(f"  {'Draw':<22}     : {p_draw*100:6.2f}%")
+    print(f"  {team2:<22} Win : {p_win2*100:6.2f}%")
+    print("═"*62)
+
+    flat = [(mat[i,j], i, j) for i in range(max_goals+1) for j in range(max_goals+1)]
+    flat.sort(reverse=True)
+    print("  Top score lines:")
+    for prob, i, j in flat[:5]:
+        print(f"    {i}–{j}  →  {prob*100:.2f}%")
+    print("═"*62)
+
+
