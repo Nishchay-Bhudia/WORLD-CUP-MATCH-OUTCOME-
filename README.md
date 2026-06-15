@@ -152,3 +152,55 @@ A Dixon Coles adjustment is also applied to improve low scoring probability esti
 
 ---
 
+## Example Output
+
+The predictor provides:
+
+* Expected goals for both teams
+* Win probability
+* Draw probability
+* Loss probability
+* Most likely scoreline
+* Top scoring outcomes
+* Elo comparison
+* Head to head information
+* Venue context
+
+---
+
+## Requirements
+
+```bash
+pip install torch pandas numpy openpyxl
+```
+---
+
+## Usage
+
+Place the dataset file in the project directory:
+
+```text
+Advanced_WorldCup_Stats_2014_2026.xlsx
+```
+
+Run the script:
+
+```bash
+python main.py
+```
+
+If a trained model already exists it will be loaded automatically.
+
+Otherwise a new model will be trained and saved for future use.
+
+When prompted, enter two team names to generate a prediction.
+
+```text
+Team 1: England
+Team 2: Brazil
+```
+
+Type `exit` at any prompt to quit.
+
+---
+
