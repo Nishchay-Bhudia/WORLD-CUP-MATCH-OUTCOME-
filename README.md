@@ -121,3 +121,34 @@ The outputs are constrained to positive values and also interpreted as Poisson g
 
 ---
 
+## Training
+
+The model is trained using a weighted Poisson negative log likelihood objective.
+
+Training includes:
+
+* AdamW optimisation
+* Learning rate scheduling
+* Gradient clipping
+* Validation loss tracking
+* Early stopping - max epochs
+
+Match importance is incorporated through tournament tier weighting.
+
+---
+
+## Prediction Pipeline
+
+For each matchup:
+
+1. Current team ratings and form are reconstructed
+2. Features are passed through the neural network
+3. Expected goals are generated for both teams
+4. 50,000 Monte Carlo simulations are performed
+5. Match outcome probabilities are calculated
+6. Most likely scorelines are identified
+
+A Dixon Coles adjustment is also applied to improve low scoring probability estimates.
+
+---
+
