@@ -52,3 +52,59 @@ TOURNAMENT_TIERS = {
 def get_tier(tournament: str) -> int:
     return TOURNAMENT_TIERS.get(tournament, 1)
 
+def get_k_factor(tournament: str) -> int:
+    tier = get_tier(tournament)
+    return {5: 60, 4: 50, 3: 40, 2: 25, 1: 10}[tier]
+
+CONFEDERATION_MAP = {
+    **{t: 'UEFA' for t in [
+        'Albania','Andorra','Armenia','Austria','Azerbaijan','Belarus','Belgium',
+        'Bosnia and Herzegovina','Bulgaria','Croatia','Cyprus','Czech Republic',
+        'Denmark','England','Estonia','Faroe Islands','Finland','France','Georgia',
+        'Germany','Gibraltar','Greece','Hungary','Iceland','Ireland','Israel','Italy',
+        'Kazakhstan','Kosovo','Latvia','Liechtenstein','Lithuania','Luxembourg',
+        'Malta','Moldova','Montenegro','Netherlands','North Macedonia','Northern Ireland',
+        'Norway','Poland','Portugal','Romania','Russia','San Marino','Scotland',
+        'Serbia','Slovakia','Slovenia','Spain','Sweden','Switzerland','Turkey',
+        'Ukraine','Wales',
+    ]},
+    **{t: 'CONMEBOL' for t in [
+        'Argentina','Bolivia','Brazil','Chile','Colombia','Ecuador','Paraguay',
+        'Peru','Uruguay','Venezuela',
+    ]},
+    **{t: 'CONCACAF' for t in [
+        'Antigua and Barbuda','Aruba','Bahamas','Barbados','Belize','Bermuda',
+        'Canada','Cayman Islands','Costa Rica','Cuba','Curaçao','Dominican Republic',
+        'El Salvador','Grenada','Guatemala','Haiti','Honduras','Jamaica','Mexico',
+        'Montserrat','Nicaragua','Panama','Puerto Rico','Saint Kitts and Nevis',
+        'Saint Lucia','Saint Vincent and the Grenadines','Trinidad and Tobago',
+        'Turks and Caicos Islands','United States','United States Virgin Islands',
+    ]},
+    **{t: 'CAF' for t in [
+        'Algeria','Angola','Benin','Botswana','Burkina Faso','Burundi','Cameroon',
+        'Cape Verde','Central African Republic','Chad','Comoros','Congo',
+        'Democratic Republic of the Congo','Djibouti','Egypt','Equatorial Guinea',
+        'Eritrea','Eswatini','Ethiopia','Gabon','Gambia','Ghana','Guinea',
+        'Guinea-Bissau','Ivory Coast','Kenya','Lesotho','Liberia','Libya',
+        'Madagascar','Malawi','Mali','Mauritania','Mauritius','Morocco','Mozambique',
+        'Namibia','Niger','Nigeria','Rwanda','São Tomé and Príncipe','Senegal',
+        'Sierra Leone','Somalia','South Africa','South Sudan','Sudan','Tanzania',
+        'Togo','Tunisia','Uganda','Zambia','Zimbabwe',
+    ]},
+    **{t: 'AFC' for t in [
+        'Afghanistan','Australia','Bahrain','Bangladesh','Bhutan','Cambodia','China',
+        'Chinese Taipei','Guam','Hong Kong','India','Indonesia','Iran','Iraq','Japan',
+        'Jordan','Kuwait','Kyrgyzstan','Laos','Lebanon','Macau','Malaysia','Maldives',
+        'Mongolia','Myanmar','Nepal','North Korea','Oman','Pakistan','Palestine',
+        'Philippines','Qatar','Saudi Arabia','Singapore','South Korea','Sri Lanka',
+        'Syria','Tajikistan','Thailand','Timor-Leste','Turkmenistan','United Arab Emirates',
+        'Uzbekistan','Vietnam','Yemen',
+    ]},
+    **{t: 'OFC' for t in [
+        'American Samoa','Cook Islands','Fiji','New Caledonia','New Zealand',
+        'Papua New Guinea','Samoa','Solomon Islands','Tahiti','Tonga','Vanuatu',
+    ]},
+}
+CONFEDERATIONS = ['AFC', 'CAF', 'CONCACAF', 'CONMEBOL', 'OFC', 'UEFA', 'OTHER']
+CONF_TO_IDX = {c: i for i, c in enumerate(CONFEDERATIONS)}
+
