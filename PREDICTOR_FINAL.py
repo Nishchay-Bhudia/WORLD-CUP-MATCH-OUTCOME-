@@ -475,3 +475,56 @@ def _get_team_record(dataset, team):
     }
 
 
+def _lambda_for_matchup(model, dataset, team_h, team_a, neutral_val):
+    """Return (lambda_home, lambda_away) from the network."""
+    rec_h = _get_team_record(dataset, team_h)
+    rec_a = _get_team_record(dataset, team_a)
+
+    merged = {
+        'h_elo': rec_h['h_elo'], 'a_elo': rec_a['a_elo'],
+        'h_gf': rec_h['h_gf'], 'h_ga': rec_h['h_ga'],
+        'h_xgf': rec_h['h_xgf'], 'h_xga': rec_h['h_xga'],
+        'h_sotf': rec_h['h_sotf'], 'h_sota': rec_h['h_sota'], 'h_poss': rec_h['h_poss'],
+        'a_gf': rec_a['a_gf'], 'a_ga': rec_a['a_ga'],
+        'a_xgf': rec_a['a_xgf'], 'a_xga': rec_a['a_xga'],
+        'a_sotf': rec_a['a_sotf'], 'a_sota': rec_a['a_sota'], 'a_poss': rec_a['a_poss'],
+        'tier': 5,
+    }
+
+    h2h_key = tuple(sorted([team_h, team_a]))
+    h2h_hist = dataset.h2h_dict.get(h2h_key, [])[-8:]
+    if h2h_hist:
+        first = h2h_key[0]
+        if team_h == first:
+            merged['h2h_gf']  = np.mean([r[0] for r in h2h_hist])
+            merged['h2h_ga']  = np.mean([r[1] for r in h2h_hist])
+            merged['h2h_xgf'] = np.mean([r[2] for r in h2h_hist])
+            merged['h2h_xga'] = np.mean([r[3] for r in h2h_hist])
+        else:
+            merged['h2h_gf']  = np.mean([r[1] for r in h2h_hist])
+            merged['h2h_ga']  = np.mean([r[0] for r in h2h_hist])
+            merged['h2h_xgf'] = np.mean([r[3] for r in h2h_hist])
+            merged['h2h_xga'] = np.mean([r[2] for r in h2h_hist])
+        merged['h2h_n'] = float(len(h2h_hist))
+    else:
+        merged['h2h_gf'] = merged['h2h_ga'] = merged['h2h_xgf'] = merged['h2h_xga'] = 1.3
+        merged['h2h_n'] = 0.0
+
+    feat = torch.tensor(
+        [dataset.scale(k, merged[k]) for k in dataset.CONT_KEYS],
+        dtype=torch.float32
+    ).unsqueeze(0)
+
+    h_idx  = torch.tensor([dataset.team_to_idx[team_h]], dtype=torch.long)
+    a_idx  = torch.tensor([dataset.team_to_idx[team_a]], dtype=torch.long)
+    h_conf = torch.tensor([CONF_TO_IDX[get_confederation(team_h)]], dtype=torch.long)
+    a_conf = torch.tensor([CONF_TO_IDX[get_confederation(team_a)]], dtype=torch.long)
+    neut   = torch.tensor([[neutral_val]], dtype=torch.float32)
+
+    with torch.no_grad():
+        hl, al = model(h_idx, a_idx, h_conf, a_conf, feat, neut)
+    return hl.item(), al.item()
+
+
+#match sim
+
