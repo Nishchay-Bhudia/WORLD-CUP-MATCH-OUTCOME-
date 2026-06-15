@@ -10,3 +10,18 @@ It is designed for research and analysis rather than live betting or external da
 
 ---
 
+## Key Features
+
+* Residual neural network with cross attention between team representations
+* Elo rating system with tournament specific weighting
+* Head to head historical performance modelling
+* Decay weighted recent form over a 10 match window
+* Confederation based team encoding
+* Tournament importance scaling across different competition levels
+* Weighted likelihood training using Poisson goal modelling
+* Chronological train validation split
+* Monte Carlo simulation using 50,000 samples for stable probabilities
+* Expected goals output with scoreline probability distribution
+
+---
+
