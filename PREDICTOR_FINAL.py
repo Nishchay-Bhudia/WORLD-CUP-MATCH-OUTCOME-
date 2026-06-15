@@ -1,7 +1,6 @@
 
 
 
-
 import os
 import math
 import difflib
@@ -603,3 +602,74 @@ def predict_match(model, dataset, team1, team2, n_sim=50_000, max_goals=10):
     print("═"*62)
 
 
+def get_valid_team(prompt, teams):
+    while True:
+        inp = input(prompt).strip()
+        if inp.lower() == 'exit':
+            return 'exit'
+        for t in teams:
+            if t.lower() == inp.lower():
+                return t
+        matches = difflib.get_close_matches(inp, teams, n=3, cutoff=0.45)
+        if matches:
+            if len(matches) == 1:
+                print(f"  Matched: {matches[0]}")
+                return matches[0]
+            print(f"  Did you mean: {', '.join(matches)}?")
+            continue
+        print(f"  [!] '{inp}' not found. Try again or type 'exit'.")
+
+
+# Main entry
+if __name__ == '__main__':
+    EXCEL      = 'Advanced_WorldCup_Stats_2014_2026.xlsx'
+    MODEL_FILE = 'worldcup_model.pt'
+    SCALER_FILE= 'worldcup_scaler.npy'
+
+    print("[Loading] Reading dataset …")
+    raw = pd.read_excel(EXCEL)
+    raw['Home_Team'] = raw['Home_Team'].str.strip()
+    raw['Away_Team'] = raw['Away_Team'].str.strip()
+    raw['Date']      = pd.to_datetime(raw['Date'])
+    raw = raw.sort_values('Date').reset_index(drop=True)
+
+    split = int(len(raw) * 0.90)
+    df_tr = raw.iloc[:split]
+    df_va = raw.iloc[split:]
+    print(f"[Split] Train: {len(df_tr)} | Val: {len(df_va)}")
+
+    dataset_train = WorldCupDataset(df_tr, fit_scaler=True)
+    dataset_val   = WorldCupDataset(df_va, scaler=dataset_train.scaler, fit_scaler=False)
+    dataset_val.all_teams  = dataset_train.all_teams
+    dataset_val.team_to_idx= dataset_train.team_to_idx
+    dataset_val.elo_dict   = dataset_train.elo_dict
+    dataset_val.form_dict  = dataset_train.form_dict
+    dataset_val.h2h_dict   = dataset_train.h2h_dict
+
+    print("[Building] Full dataset for inference state …")
+    dataset_full = WorldCupDataset(raw, fit_scaler=True)
+
+    num_feats = len(dataset_train.CONT_KEYS)
+
+    if os.path.exists(MODEL_FILE):
+        print(f"[Loading] Found saved model: {MODEL_FILE}")
+        model = WorldCupNet(num_teams=len(dataset_full.all_teams), num_feats=num_feats)
+        model.load_state_dict(torch.load(MODEL_FILE, map_location='cpu'))
+    else:
+        print("[Training] No saved model found ... training from scratch …")
+        model = train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4)
+        torch.save(model.state_dict(), MODEL_FILE)
+        print(f"[Saved] Model → {MODEL_FILE}")
+
+    print("\n═══ World Cup Predictor v2 — READY ═══")
+    print("Type team names to predict. Enter 'exit' to quit.\n")
+
+    while True:
+        t1 = get_valid_team("Team 1: ", dataset_full.all_teams)
+        if t1 == 'exit': break
+        t2 = get_valid_team("Team 2: ", dataset_full.all_teams)
+        if t2 == 'exit': break
+        if t1 == t2:
+            print("  [!] Teams must be different.")
+            continue
+        predict_match(model, dataset_full, t1, t2)
