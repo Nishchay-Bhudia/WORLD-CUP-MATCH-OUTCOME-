@@ -452,3 +452,26 @@ def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
     return model
 
 
+def _get_team_record(dataset, team):
+    """Build a synthetic record for inference using latest Elo + form + H2H."""
+    elo = dataset.elo_dict.get(team, 1500.0)
+    f   = dataset.form_dict.get(team, [])[-dataset.FORM_WINDOW:]
+
+    def dw(col, default):
+        if not f: return default
+        w = np.exp(np.linspace(-1, 0, len(f)))
+        return float(np.average([r[col] for r in f], weights=w))
+
+    return {
+        'h_elo': elo, 'a_elo': elo,
+        'h_gf': dw(0, 1.3), 'h_ga': dw(1, 1.3),
+        'h_xgf': dw(2, 1.3), 'h_xga': dw(3, 1.3),
+        'h_sotf': dw(4, 4.0), 'h_sota': dw(5, 4.0), 'h_poss': dw(6, 50.0),
+        'a_gf': dw(0, 1.3), 'a_ga': dw(1, 1.3),
+        'a_xgf': dw(2, 1.3), 'a_xga': dw(3, 1.3),
+        'a_sotf': dw(4, 4.0), 'a_sota': dw(5, 4.0), 'a_poss': dw(6, 50.0),
+        'h2h_gf': 1.3, 'h2h_ga': 1.3, 'h2h_xgf': 1.3, 'h2h_xga': 1.3, 'h2h_n': 0.0,
+        'tier': 5,
+    }
+
+
