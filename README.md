@@ -204,3 +204,24 @@ Type `exit` at any prompt to quit.
 
 ---
 
+## Project Structure
+
+```text
+.
+├── main.py
+├── Advanced_WorldCup_Stats_2014_2026.xlsx
+├── worldcup_v2_model.pt
+└── README.md
+```
+
+## Notes
+
+This project is intended for football analytics and machine learning experimentation.
+
+Prediction accuracy depends on data quality, historical coverage, and the availability of recent match information.
+
+Results should be treated as probabilistic estimates rather than guaranteed outcomes.
+
+## Licence
+
+This project is released under the MIT Licence.
