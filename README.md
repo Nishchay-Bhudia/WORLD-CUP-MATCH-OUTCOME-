@@ -88,3 +88,36 @@ Teams are grouped by football confederation:
 
 ---
 
+## Model Architecture
+
+The prediction engine uses a deep neural network built with PyTorch.
+
+Components include:
+
+### Team Embeddings
+
+Separate attack and defence embeddings are learned for every team.
+
+### Confederation Embeddings
+
+Each confederation receives its own learned representation.
+
+### Cross Attention Layer
+
+Home and away team representations interact through a cross attention mechanism , allowing the model to learn matchup specific relationships.
+
+### Residual Network - prevents degrading 
+
+Several residual blocks process the combined feature representation and improve learning stability.
+
+### Goal Prediction Heads
+
+Two independent output heads estimate expected goals for :
+
+* Home team
+* Away team
+
+The outputs are constrained to positive values and also interpreted as Poisson goal expectations.
+
+---
+
