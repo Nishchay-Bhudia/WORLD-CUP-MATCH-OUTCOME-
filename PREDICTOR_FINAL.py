@@ -387,3 +387,68 @@ def weighted_nll_poisson(lam, goals, weight):
 
 # Train loop
 
+def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
+    loader_tr = DataLoader(dataset_train, batch_size=batch_size, shuffle=True,  drop_last=True)
+    loader_va = DataLoader(dataset_val,   batch_size=256,        shuffle=False)
+
+    num_feats = len(dataset_train.CONT_KEYS)
+    model     = WorldCupNet(num_teams=len(dataset_train.all_teams), num_feats=num_feats)
+
+    optimizer = optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
+    scheduler = optim.lr_scheduler.CosineAnnealingWarmRestarts(optimizer, T_0=200, T_mult=2)
+
+    best_val_loss = float('inf')
+    best_state    = None
+    patience      = 200
+    no_improve    = 0
+
+    print(f"\n[Training] {len(dataset_train)} train / {len(dataset_val)} val samples")
+    print(f"[Training] {len(dataset_train.all_teams)} teams | {num_feats} continuous features\n")
+
+    for epoch in range(1, max_epochs + 1):
+        model.train()
+        tr_loss = 0.0
+        for b in loader_tr:
+            optimizer.zero_grad()
+            hl, al = model(b['home_idx'], b['away_idx'],
+                           b['home_conf'], b['away_conf'],
+                           b['features'], b['neutral'])
+            loss = weighted_nll_poisson(hl, b['home_goals'], b['weight']) + \
+                   weighted_nll_poisson(al, b['away_goals'], b['weight'])
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+            optimizer.step()
+            tr_loss += loss.item()
+        scheduler.step()
+
+        model.eval()
+        va_loss = 0.0
+        with torch.no_grad():
+            for b in loader_va:
+                hl, al = model(b['home_idx'], b['away_idx'],
+                               b['home_conf'], b['away_conf'],
+                               b['features'], b['neutral'])
+                va_loss += (weighted_nll_poisson(hl, b['home_goals'], b['weight']) +
+                            weighted_nll_poisson(al, b['away_goals'], b['weight'])).item()
+
+        avg_tr = tr_loss / len(loader_tr)
+        avg_va = va_loss / len(loader_va)
+
+        if avg_va < best_val_loss - 1e-4:
+            best_val_loss = avg_va
+            best_state    = {k: v.clone() for k, v in model.state_dict().items()}
+            no_improve    = 0
+        else:
+            no_improve += 1
+
+        if epoch % 100 == 0 or epoch == 1:
+            print(f"  Epoch {epoch:04d} | Train: {avg_tr:.4f} | Val: {avg_va:.4f} | Best Val: {best_val_loss:.4f}")
+
+        if no_improve >= patience:
+            print(f"\n[Early Stop] Triggered at epoch {epoch}. Best val loss: {best_val_loss:.4f}")
+            break
+
+    model.load_state_dict(best_state)
+    return model
+
+
