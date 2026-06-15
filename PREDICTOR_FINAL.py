@@ -278,3 +278,28 @@ class ResidualBlock(nn.Module):
         return self.norm(x + self.net(x))
 
 
+class CrossAttention(nn.Module):
+    """Let home and away feature vectors attend to each other."""
+    def __init__(self, dim, heads=4):
+        super().__init__()
+        self.q = nn.Linear(dim, dim)
+        self.k = nn.Linear(dim, dim)
+        self.v = nn.Linear(dim, dim)
+        self.heads = heads
+        self.scale = (dim // heads) ** -0.5
+        self.out   = nn.Linear(dim, dim)
+        self.norm  = nn.LayerNorm(dim)
+
+    def forward(self, x, context):
+        B, D = x.shape
+        H = self.heads
+        d = D // H
+        Q = self.q(x).view(B, H, d)
+        K = self.k(context).view(B, H, d)
+        V = self.v(context).view(B, H, d)
+        attn = (Q * K * self.scale).sum(-1, keepdim=True)
+        attn = torch.sigmoid(attn)
+        out  = (attn * V).view(B, D)
+        return self.norm(x + self.out(out))
+
+
