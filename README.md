@@ -44,3 +44,47 @@ The dataset is processed chronologically to prevent future information leaking i
 
 ---
 
+## Feature Engineering
+
+The model generates features from several sources:
+
+### Elo Ratings
+
+Dynamic Elo ratings are maintained for every team and updated after each match. More important tournaments have a greater influence on rating changes.
+
+### Recent Form
+
+Recent performances are calculated using a decay weighted rolling window of the last 10 matches.
+
+Metrics include:
+
+* Goals scored
+* Goals conceded
+* Expected goals
+* Expected goals conceded
+* Shots on target
+* Shots on target conceded
+* Possession of the ball
+
+### Head to Head Statistics
+
+Historical meetings between teams are tracked and summarised using:
+
+* Average goals scored
+* Average goals conceded
+* Average expected goals
+* Number of previous meetings 
+
+### Confederation Information
+
+Teams are grouped by football confederation:
+
+* UEFA - europe
+* CONMEBOL - south america
+* CONCACAF - north ameria
+* CAF - africa
+* AFC - asia
+* OFC - oceania
+
+---
+
