@@ -664,7 +664,7 @@ if __name__ == '__main__':
     print("Type team names to predict. Enter 'exit' to quit.\n")
 
     while True:
-        t1 = get_valid_team("Team 1: ", dataset_full.all_teams)
+        t1 = get_valid_team("Team 1 : ", dataset_full.all_teams)
         if t1 == 'exit': break
         t2 = get_valid_team("Team 2: ", dataset_full.all_teams)
         if t2 == 'exit': break
