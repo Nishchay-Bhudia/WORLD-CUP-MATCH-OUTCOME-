@@ -660,7 +660,7 @@ if __name__ == '__main__':
         torch.save(model.state_dict(), MODEL_FILE)
         print(f"[Saved] Model  {MODEL_FILE}")
 
-    print("\n═══ World Cup Predictor v2 — READY ═══")
+    print("\n═══ World Cup Predictor — READY ═══")
     print("Type team names to predict. Enter 'exit' to quit.\n")
 
     while True:
