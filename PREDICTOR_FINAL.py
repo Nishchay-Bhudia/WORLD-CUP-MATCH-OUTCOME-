@@ -658,7 +658,7 @@ if __name__ == '__main__':
         print("[Training] No saved model found ... training from scratch …")
         model = train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4)
         torch.save(model.state_dict(), MODEL_FILE)
-        print(f"[Saved] Model → {MODEL_FILE}")
+        print(f"[Saved] Model  {MODEL_FILE}")
 
     print("\n═══ World Cup Predictor v2 — READY ═══")
     print("Type team names to predict. Enter 'exit' to quit.\n")
