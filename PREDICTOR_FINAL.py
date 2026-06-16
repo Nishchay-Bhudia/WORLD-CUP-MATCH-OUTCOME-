@@ -581,7 +581,7 @@ def predict_match(model, dataset, team1, team2, n_sim=50_000, max_goals=10):
     print("═"*62)
     print(f"  Venue          : {venue_note}")
     print(f"  Elo Ratings    : {team1} {elo1:.0f}  |  {team2} {elo2:.0f}")
-    print(f"  xG (form)      : {_get_team_record(dataset,team1)['h_xgf']:.2f} vs "
+    print(f"  form      : {_get_team_record(dataset,team1)['h_xgf']:.2f} vs "
           f"{_get_team_record(dataset,team2)['h_xgf']:.2f}")
     print(f"  Expected Goals : {lam1:.2f} – {lam2:.2f}")
     print(f"  Most Likely    : {modal_r} – {modal_c}  "
