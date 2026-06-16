@@ -635,7 +635,7 @@ if __name__ == '__main__':
     split = int(len(raw) * 0.90)
     df_tr = raw.iloc[:split]
     df_va = raw.iloc[split:]
-    print(f"[Split] Train: {len(df_tr)} | Val: {len(df_va)}")
+    print(f"[Split] Train : {len(df_tr)} | Val: {len(df_va)}")
 
     dataset_train = WorldCupDataset(df_tr, fit_scaler=True)
     dataset_val   = WorldCupDataset(df_va, scaler=dataset_train.scaler, fit_scaler=False)
