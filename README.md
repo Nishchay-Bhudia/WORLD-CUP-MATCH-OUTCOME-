@@ -16,7 +16,7 @@ scorelines. Names are matched with `difflib`, so "brasil" finds Brazil.
 dated January 2014 to June 2026. Each row has the two teams, goals, expected goals, shots
 on target, possession, the tournament and whether the venue was neutral.
 
----
+## How it works
 
 ## Key Features
 
