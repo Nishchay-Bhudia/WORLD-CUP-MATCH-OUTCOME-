@@ -56,7 +56,16 @@ restarts. On a CPU that takes a while. It saves `worldcup_model.pt`, and later r
 
 ## Known limitations
 
-Results should be treated as probabilistic estimates rather than guaranteed outcomes.
+- There is no accuracy or calibration check anywhere. Validation loss is Poisson negative
+  log likelihood, which tells you the fit improved, not whether a stated 62% actually
+  happens 62% of the time. That is the main thing missing.
+- Inference refits the feature scaler over all 4,196 rows, while the saved model trained
+  against a scaler fit on the first 90%. A loaded model therefore sees inputs scaled a
+  little differently from the ones it learned on.
+- Home advantage comes from a hardcoded list of the 2026 hosts. Everything else is
+  treated as neutral, and squad or injury information is not modelled at all.
+- The layer I named cross attention is a sigmoid gate between the two streams rather than
+  real scaled dot-product attention.
 
 ## Licence
 
