@@ -29,7 +29,8 @@ the matches in date order and builds three things as it goes:
 - Head to head history over the last 8 meetings, oriented so the same pairing reads the
   same way round every time.
 
----
+Because that pass is chronological, a match's features only ever contain information
+that existed before it was played.
 
 ## Dataset
 
