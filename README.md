@@ -1,7 +1,9 @@
 # World Cup Match Outcome Predictor
 
----
-## Overview
+A neural network that estimates how many goals each side would score in an international
+football match, then simulates the match tens of thousands of times to turn that into
+win, draw and loss probabilities. It is a learning project about feature engineering and
+probabilistic modelling, not a betting tool.
 
 This project is a World Cup match outcome prediction system trained on over 3000 past international matches. It uses structured statistical features combined with a neural network to estimate expected goals for both teams and simulate match outcomes.
 
