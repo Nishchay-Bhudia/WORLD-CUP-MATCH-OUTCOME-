@@ -50,34 +50,9 @@ pip install torch numpy pandas openpyxl
 python PREDICTOR_FINAL.py
 ```
 
-If a trained model already exists it will be loaded automatically.
-
-Otherwise a new model will be trained and saved for future use.
-
-When prompted, enter two team names to generate a prediction.
-
-```text
-Team 1: England
-Team 2: Brazil
-```
-
-Type `exit` at any prompt to quit.
-
----
-
-## Project Structure
-
-```text
-.
-├── main.py
-├── Advanced_WorldCup_Stats_2014_2026.xlsx
-├── worldcup_model.pt
-└── README.md
-```
-
-## Notes
-
-This project is intended for football analytics and machine learning experimentation.
+No weights ship with the repo, so the first run trains from scratch: up to 2000 epochs
+with early stopping, a chronological 90/10 split, AdamW with cosine annealing warm
+restarts. On a CPU that takes a while. It saves `worldcup_model.pt`, and later runs load it.
 
 Prediction accuracy depends on data quality, historical coverage, and the availability of recent match information.
 
