@@ -1,4 +1,4 @@
-# World Cup Match Predictor
+# World Cup Match Outcome Predictor
 
 ---
 ## Overview
