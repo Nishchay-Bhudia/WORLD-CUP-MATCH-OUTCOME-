@@ -18,7 +18,8 @@ on target, possession, the tournament and whether the venue was neutral.
 
 ## How it works
 
-## Key Features
+The interesting part is not the network, it is what gets fed into it. The script walks
+the matches in date order and builds three things as it goes:
 
 * Residual neural network with cross attention between team representations
 * Elo rating system with tournament specific weighting
