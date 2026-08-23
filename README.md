@@ -67,6 +67,6 @@ restarts. On a CPU that takes a while. It saves `worldcup_model.pt`, and later r
 - The layer I named cross attention is a sigmoid gate between the two streams rather than
   real scaled dot-product attention.
 
-## Licence
+## Tech
 
 This project is released under the MIT Licence.
