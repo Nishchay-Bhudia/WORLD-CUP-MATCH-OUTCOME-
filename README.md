@@ -7,6 +7,10 @@ probabilistic modelling, not a betting tool.
 
 ## What it does
 
+Run the script and it loads the spreadsheet, trains or loads the model, then sits at a
+prompt. Type two country names and it prints their Elo ratings, the expected goals for
+each side, the most likely scoreline, the win/draw/loss split and the five most probable
+scorelines. Names are matched with `difflib`, so "brasil" finds Brazil.
 
 It is designed for research and analysis rather than live betting or external data feeds. 
 
