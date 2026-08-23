@@ -32,7 +32,10 @@ the matches in date order and builds three things as it goes:
 Because that pass is chronological, a match's features only ever contain information
 that existed before it was played.
 
-## Dataset
+Every team then gets two embeddings, one for attack and one for defence, and every
+confederation gets one more. Those join the numeric features, get projected into a home
+stream and an away stream that gate each other, and pass through three residual blocks
+to two softplus heads.
 
 The model was trained on over 3000 historical international football matches.
 
