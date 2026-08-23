@@ -5,7 +5,7 @@ football match, then simulates the match tens of thousands of times to turn that
 win, draw and loss probabilities. It is a learning project about feature engineering and
 probabilistic modelling, not a betting tool.
 
-This project is a World Cup match outcome prediction system trained on over 3000 past international matches. It uses structured statistical features combined with a neural network to estimate expected goals for both teams and simulate match outcomes.
+## What it does
 
 
 It is designed for research and analysis rather than live betting or external data feeds. 
