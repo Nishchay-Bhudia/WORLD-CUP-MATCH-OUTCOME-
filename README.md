@@ -37,7 +37,11 @@ confederation gets one more. Those join the numeric features, get projected into
 stream and an away stream that gate each other, and pass through three residual blocks
 to two softplus heads.
 
-The model was trained on over 3000 historical international football matches.
+The two numbers that come out are Poisson rates, not scores. Training maximises the
+Poisson likelihood of the goals actually scored, weighted by tournament tier, so the
+model is asked how often a team scores rather than what the final score was. Prediction
+draws 50,000 Poisson samples per side and counts outcomes, alongside an analytic score
+matrix with a correction for low scores, since independent Poissons underrate 0-0 and 1-1.
 
 Each match record includes:
 
