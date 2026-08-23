@@ -21,16 +21,13 @@ on target, possession, the tournament and whether the venue was neutral.
 The interesting part is not the network, it is what gets fed into it. The script walks
 the matches in date order and builds three things as it goes:
 
-* Residual neural network with cross attention between team representations
-* Elo rating system with tournament specific weighting
-* Head to head historical performance modelling
-* Decay weighted recent form over a 10 match window
-* Confederation based team encoding
-* Tournament importance scaling across different competition levels
-* Weighted likelihood training using Poisson goal modelling
-* Chronological train validation split
-* Monte Carlo simulation using 50,000 samples for stable probabilities
-* Expected goals output with scoreline probability distribution
+- An Elo rating per team. The K factor scales with how important the tournament is (60
+  for a World Cup game, 10 for a friendly) and with the goal margin, so a 4-0 in a World
+  Cup moves the ratings far more than a 1-0 friendly.
+- Recent form over each team's last 10 matches, exponentially weighted so last month
+  counts for more than last year.
+- Head to head history over the last 8 meetings, oriented so the same pairing reads the
+  same way round every time.
 
 ---
 
