@@ -54,7 +54,7 @@ No weights ship with the repo, so the first run trains from scratch: up to 2000 
 with early stopping, a chronological 90/10 split, AdamW with cosine annealing warm
 restarts. On a CPU that takes a while. It saves `worldcup_model.pt`, and later runs load it.
 
-Prediction accuracy depends on data quality, historical coverage, and the availability of recent match information.
+## Known limitations
 
 Results should be treated as probabilistic estimates rather than guaranteed outcomes.
 
