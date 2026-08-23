@@ -12,7 +12,9 @@ prompt. Type two country names and it prints their Elo ratings, the expected goa
 each side, the most likely scoreline, the win/draw/loss split and the five most probable
 scorelines. Names are matched with `difflib`, so "brasil" finds Brazil.
 
-It is designed for research and analysis rather than live betting or external data feeds. 
+`Advanced_WorldCup_Stats_2014_2026.xlsx` holds 4,196 matches between 205 national teams,
+dated January 2014 to June 2026. Each row has the two teams, goals, expected goals, shots
+on target, possession, the tournament and whether the venue was neutral.
 
 ---
 
