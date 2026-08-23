@@ -69,4 +69,4 @@ restarts. On a CPU that takes a while. It saves `worldcup_model.pt`, and later r
 
 ## Tech
 
-This project is released under the MIT Licence.
+PyTorch, NumPy, pandas, openpyxl. MIT licensed.
