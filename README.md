@@ -46,7 +46,8 @@ matrix with a correction for low scores, since independent Poissons underrate 0-
 ## Running it
 
 ```bash
-python main.py
+pip install torch numpy pandas openpyxl
+python PREDICTOR_FINAL.py
 ```
 
 If a trained model already exists it will be loaded automatically.
