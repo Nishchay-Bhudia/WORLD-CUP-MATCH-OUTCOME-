@@ -16,8 +16,6 @@ torch.manual_seed(42)
 np.random.seed(42)
 
 
-# group effect on ranking ... 
-
 TOURNAMENT_TIERS = {
     'FIFA World Cup': 5,
     'Confederations Cup': 4,
@@ -110,7 +108,6 @@ def get_confederation(team: str) -> str:
     return CONFEDERATION_MAP.get(team, 'OTHER')
 
 
-# data prep stuff
 class WorldCupDataset(Dataset):
     FORM_WINDOW = 10
 
@@ -261,7 +258,6 @@ class WorldCupDataset(Dataset):
         }
 
 
-# model bits
 class ResidualBlock(nn.Module):
     def __init__(self, dim, dropout=0.2):
         super().__init__()
@@ -277,7 +273,6 @@ class ResidualBlock(nn.Module):
 
 
 class CrossAttention(nn.Module):
-    """Let home and away feature vectors attend to each other."""
     def __init__(self, dim, heads=4):
         super().__init__()
         self.q = nn.Linear(dim, dim)
@@ -378,12 +373,9 @@ class WorldCupNet(nn.Module):
 
 
 def weighted_nll_poisson(lam, goals, weight):
-    """Negative log likelihood of Poisson(lam) weighted by sample importance."""
     nll = lam - goals * torch.log(lam + 1e-8) + torch.lgamma(goals + 1)
     return (nll * weight).sum() / weight.sum()
 
-
-# Train loop
 
 def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
     loader_tr = DataLoader(dataset_train, batch_size=batch_size, shuffle=True,  drop_last=True)
@@ -400,8 +392,8 @@ def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
     patience      = 200
     no_improve    = 0
 
-    print(f"\n[Training] {len(dataset_train)} train / {len(dataset_val)} val samples")
-    print(f"[Training] {len(dataset_train.all_teams)} teams | {num_feats} continuous features\n")
+    print(f"\ntraining on {len(dataset_train)} samples, validating on {len(dataset_val)}")
+    print(f"{len(dataset_train.all_teams)} teams, {num_feats} features\n")
 
     for epoch in range(1, max_epochs + 1):
         model.train()
@@ -440,10 +432,10 @@ def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
             no_improve += 1
 
         if epoch % 100 == 0 or epoch == 1:
-            print(f"  Epoch {epoch:04d} | Train: {avg_tr:.4f} | Val: {avg_va:.4f} | Best Val: {best_val_loss:.4f}")
+            print(f"epoch {epoch:4d}  train {avg_tr:.4f}  val {avg_va:.4f}  best {best_val_loss:.4f}")
 
         if no_improve >= patience:
-            print(f"\n[Early Stop] Triggered at epoch {epoch}. Best val loss: {best_val_loss:.4f}")
+            print(f"\nstopped early at epoch {epoch}, best val loss {best_val_loss:.4f}")
             break
 
     model.load_state_dict(best_state)
@@ -451,7 +443,6 @@ def train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4):
 
 
 def _get_team_record(dataset, team):
-    """Build a synthetic record for inference using latest Elo + form + H2H."""
     elo = dataset.elo_dict.get(team, 1500.0)
     f   = dataset.form_dict.get(team, [])[-dataset.FORM_WINDOW:]
 
@@ -474,7 +465,6 @@ def _get_team_record(dataset, team):
 
 
 def _lambda_for_matchup(model, dataset, team_h, team_a, neutral_val):
-    """Return (lambda_home, lambda_away) from the network."""
     rec_h = _get_team_record(dataset, team_h)
     rec_a = _get_team_record(dataset, team_a)
 
@@ -523,8 +513,6 @@ def _lambda_for_matchup(model, dataset, team_h, team_a, neutral_val):
         hl, al = model(h_idx, a_idx, h_conf, a_conf, feat, neut)
     return hl.item(), al.item()
 
-
-#match sim
 
 def predict_match(model, dataset, team1, team2, n_sim=50_000, max_goals=10):
     model.eval()
@@ -576,29 +564,25 @@ def predict_match(model, dataset, team1, team2, n_sim=50_000, max_goals=10):
     h2h_key  = tuple(sorted([team1, team2]))
     h2h_hist = dataset.h2h_dict.get(h2h_key, [])
 
-    print("\n" + "═"*62)
-    print(f"  {team1.upper()}  vs  {team2.upper()}")
-    print("═"*62)
-    print(f"  Venue          : {venue_note}")
-    print(f"  Elo Ratings    : {team1} {elo1:.0f}  |  {team2} {elo2:.0f}")
-    print(f"  form      : {_get_team_record(dataset,team1)['h_xgf']:.2f} vs "
-          f"{_get_team_record(dataset,team2)['h_xgf']:.2f}")
-    print(f"  Expected Goals : {lam1:.2f} – {lam2:.2f}")
-    print(f"  Most Likely    : {modal_r} – {modal_c}  "
-          f"(p={mat[modal_r, modal_c]*100:.1f}%)")
-    print(f"  H2H games used : {len(h2h_hist)}")
-    print("─"*62)
-    print(f"  {team1:<22} Win : {p_win1*100:6.2f}%")
-    print(f"  {'Draw':<22}     : {p_draw*100:6.2f}%")
-    print(f"  {team2:<22} Win : {p_win2*100:6.2f}%")
-    print("═"*62)
+    print(f"\n{team1} vs {team2}")
+    print("-" * 50)
+    print(f"venue: {venue_note}")
+    print(f"elo: {team1} {elo1:.0f}, {team2} {elo2:.0f}")
+    print(f"xg form: {_get_team_record(dataset, team1)['h_xgf']:.2f} vs "
+          f"{_get_team_record(dataset, team2)['h_xgf']:.2f}")
+    print(f"expected goals: {lam1:.2f} - {lam2:.2f}")
+    print(f"most likely score: {modal_r}-{modal_c} ({mat[modal_r, modal_c]*100:.1f}%)")
+    print(f"h2h games used: {len(h2h_hist)}")
+    print("-" * 50)
+    print(f"{team1} win: {p_win1*100:.2f}%")
+    print(f"draw: {p_draw*100:.2f}%")
+    print(f"{team2} win: {p_win2*100:.2f}%")
 
-    flat = [(mat[i,j], i, j) for i in range(max_goals+1) for j in range(max_goals+1)]
+    flat = [(mat[i, j], i, j) for i in range(max_goals + 1) for j in range(max_goals + 1)]
     flat.sort(reverse=True)
-    print("  Top score lines:")
+    print("\ntop score lines:")
     for prob, i, j in flat[:5]:
-        print(f"    {i}–{j}  →  {prob*100:.2f}%")
-    print("═"*62)
+        print(f"  {i}-{j}: {prob*100:.2f}%")
 
 
 def get_valid_team(prompt, teams):
@@ -612,20 +596,19 @@ def get_valid_team(prompt, teams):
         matches = difflib.get_close_matches(inp, teams, n=3, cutoff=0.45)
         if matches:
             if len(matches) == 1:
-                print(f"  Matched: {matches[0]}")
+                print(f"matched: {matches[0]}")
                 return matches[0]
-            print(f"  Did you mean: {', '.join(matches)}?")
+            print(f"did you mean: {', '.join(matches)}?")
             continue
-        print(f"  [!] '{inp}' not found. Try again or type 'exit'.")
+        print(f"'{inp}' not found, try again or type 'exit'")
 
 
-# Main entry
 if __name__ == '__main__':
     EXCEL      = 'Advanced_WorldCup_Stats_2014_2026.xlsx'
     MODEL_FILE = 'worldcup_model.pt'
     SCALER_FILE= 'worldcup_scaler.npy'
 
-    print("[Loading] Reading dataset …")
+    print("loading dataset...")
     raw = pd.read_excel(EXCEL)
     raw['Home_Team'] = raw['Home_Team'].str.strip()
     raw['Away_Team'] = raw['Away_Team'].str.strip()
@@ -635,7 +618,7 @@ if __name__ == '__main__':
     split = int(len(raw) * 0.90)
     df_tr = raw.iloc[:split]
     df_va = raw.iloc[split:]
-    print(f"[Split] Train : {len(df_tr)} | Val: {len(df_va)}")
+    print(f"train: {len(df_tr)}, val: {len(df_va)}")
 
     dataset_train = WorldCupDataset(df_tr, fit_scaler=True)
     dataset_val   = WorldCupDataset(df_va, scaler=dataset_train.scaler, fit_scaler=False)
@@ -645,30 +628,30 @@ if __name__ == '__main__':
     dataset_val.form_dict  = dataset_train.form_dict
     dataset_val.h2h_dict   = dataset_train.h2h_dict
 
-    print("[Building] Full dataset for inference state …")
+    print("building full dataset for inference...")
     dataset_full = WorldCupDataset(raw, fit_scaler=True)
 
     num_feats = len(dataset_train.CONT_KEYS)
 
     if os.path.exists(MODEL_FILE):
-        print(f"[Loading] Found saved model: {MODEL_FILE}")
+        print(f"found saved model at {MODEL_FILE}, loading it")
         model = WorldCupNet(num_teams=len(dataset_full.all_teams), num_feats=num_feats)
         model.load_state_dict(torch.load(MODEL_FILE, map_location='cpu'))
     else:
-        print("[Training] No saved model found ... training from scratch …")
+        print("no saved model, training from scratch")
         model = train(dataset_train, dataset_val, max_epochs=2000, batch_size=128, lr=3e-4)
         torch.save(model.state_dict(), MODEL_FILE)
-        print(f"[Saved] Model  {MODEL_FILE}")
+        print(f"saved model to {MODEL_FILE}")
 
-    print("\n═══ World Cup Predictor — READY ═══")
-    print("Type team names to predict. Enter 'exit' to quit.\n")
+    print("\nworld cup predictor ready")
+    print("type two team names, or 'exit' to quit\n")
 
     while True:
-        t1 = get_valid_team("Team 1 : ", dataset_full.all_teams)
+        t1 = get_valid_team("team 1: ", dataset_full.all_teams)
         if t1 == 'exit': break
-        t2 = get_valid_team("Team 2: ", dataset_full.all_teams)
+        t2 = get_valid_team("team 2: ", dataset_full.all_teams)
         if t2 == 'exit': break
         if t1 == t2:
-            print("  [!] Teams must be different.")
+            print("pick two different teams")
             continue
         predict_match(model, dataset_full, t1, t2)
